@@ -1,0 +1,588 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f5f7fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .map-container {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    height: 80vh;
+    margin: 20px;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-controls {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+  }
+
+  .btn-map-control {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+
+  .btn-map-control:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+  }
+
+  .btn-map-control:active {
+    transform: translateY(-1px);
+  }
+
+  /* CUSTOM POPUP STYLES */
+  .ol-popup {
+    position: absolute;
+    background-color: #fff;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    padding: 0;
+    border-radius: 15px;
+    border: none;
+    bottom: 12px;
+    left: -50px;
+    min-width: 300px;
+    max-width: 380px;
+    z-index: 100;
+    animation: popupSlideIn 0.3s ease-out;
+  }
+
+  @keyframes popupSlideIn {
+    from {
+      opacity: 0;
+      transform: scale(0.8) translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .ol-popup:after,
+  .ol-popup:before {
+    top: 100%;
+    border: solid transparent;
+    content: " ";
+    height: 0;
+    width: 0;
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .ol-popup:after {
+    border-top-color: #fff;
+    border-width: 10px;
+    left: 48px;
+    margin-left: -10px;
+  }
+
+  .ol-popup:before {
+    border-top-color: rgba(0, 0, 0, 0.2);
+    border-width: 11px;
+    left: 48px;
+    margin-left: -11px;
+  }
+
+  .ol-popup-closer {
+    text-decoration: none;
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    font-size: 24px;
+    color: #999;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+
+  .ol-popup-closer:hover {
+    color: #333;
+  }
+
+  .ol-popup-closer::after {
+    content: "✕";
+  }
+
+  #popup-content {
+    padding: 20px;
+  }
+
+  .popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  .popup-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+  }
+
+  .badge-status {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .badge-pending {
+    background-color: #ffe5e5;
+    color: #c92a2a;
+  }
+
+  .badge-progress {
+    background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
+    color: #fff;
+  }
+
+  .popup-info {
+    margin-bottom: 15px;
+  }
+
+  .popup-info-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+  }
+
+  .popup-info-label {
+    font-weight: 600;
+    color: #333;
+    min-width: 80px;
+    flex-shrink: 0;
+  }
+
+  .popup-info-value {
+    color: #555;
+    flex: 1;
+    line-height: 1.4;
+  }
+
+  .popup-info-value a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+  }
+
+  .popup-info-value a:hover {
+    color: #764ba2;
+    text-decoration: underline;
+  }
+
+  .popup-time {
+    font-size: 0.85rem;
+    color: #999;
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+
+  .popup-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-action {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .btn-confirm {
+    background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    color: #fff;
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+  }
+
+  .btn-confirm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(40, 167, 69, 0.4);
+  }
+
+  .btn-complete {
+    background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
+    color: #fff;
+    box-shadow: 0 5px 15px rgba(0, 102, 255, 0.3);
+  }
+
+  .btn-complete:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 102, 255, 0.4);
+  }
+
+  .btn-directions {
+    background-color: #f8f9fa;
+    color: #667eea;
+    border: 2px solid #667eea;
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+  }
+
+  .btn-directions:hover {
+    background-color: #667eea;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+  }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .map-legend {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 999;
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    font-size: 0.9rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .legend-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .legend-icon {
+    width: 24px;
+    height: 30px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+
+  .legend-text {
+    color: #555;
+    font-weight: 500;
+  }
+
+  @media (max-width: 768px) {
+    .map-container {
+      margin: 10px;
+      height: 60vh;
+    }
+
+    .map-controls {
+      top: 10px;
+      right: 10px;
+    }
+
+    .btn-map-control {
+      padding: 12px 18px;
+      font-size: 0.9rem;
+    }
+
+    .ol-popup {
+      min-width: 280px;
+      left: -40px;
+    }
+
+    .map-legend {
+      bottom: 10px;
+      left: 10px;
+      padding: 12px 15px;
+      font-size: 0.85rem;
+    }
+  }
+</style>
+
+<div class="map-container">
+  <div id="map"></div>
+  
+  <div id="popup" class="ol-popup">
+    <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+    <div id="popup-content"></div>
+  </div>
+
+  <div class="map-controls">
+    <button class="btn-map-control" onclick="findMyRescueLocation()">
+      <i class="fas fa-location-crosshairs"></i> Vị trí của tôi
+    </button>
+  </div>
+
+  <div class="map-legend">
+    <div class="legend-item">
+      <span class="legend-icon" style="background-image: url('https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png');"></span>
+      <span class="legend-text">Đang chờ</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-icon" style="background-image: url('https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png');"></span>
+      <span class="legend-text">Đang cứu hộ</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-icon" style="background-image: url('https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png');"></span>
+      <span class="legend-text">Vị trí bạn</span>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    let map, rescueSource, rescuerLocation;
+    const popupContainer = document.getElementById('popup');
+    const popupContent = document.getElementById('popup-content');
+    const popupCloser = document.getElementById('popup-closer');
+
+    const overlay = new ol.Overlay({
+      element: popupContainer,
+      autoPan: {
+        animation: {
+          duration: 250
+        }
+      }
+    });
+
+    popupCloser.onclick = () => {
+      overlay.setPosition(undefined);
+      popupCloser.blur();
+      return false;
+    };
+
+    const styles = {
+      'Pending': new ol.style.Style({
+        image: new ol.style.Icon({
+          anchor: [0.5, 1],
+          src: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png'
+        })
+      }),
+      'In Progress': new ol.style.Style({
+        image: new ol.style.Icon({
+          anchor: [0.5, 1],
+          src: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png'
+        })
+      }),
+      'Rescuer': new ol.style.Style({
+        image: new ol.style.Icon({
+          anchor: [0.5, 1],
+          src: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png'
+        })
+      })
+    };
+
+    rescueSource = new ol.source.Vector();
+    const rescueLayer = new ol.layer.Vector({
+      source: rescueSource,
+      style: feature => styles[feature.get('status')] || styles['Pending']
+    });
+
+    const rescuerSource = new ol.source.Vector();
+    const rescuerLayer = new ol.layer.Vector({
+      source: rescuerSource,
+      style: styles['Rescuer']
+    });
+
+    map = new ol.Map({
+      target: 'map',
+      layers: [
+        new ol.layer.Tile({ source: new ol.source.OSM() }),
+        rescueLayer,
+        rescuerLayer
+      ],
+      overlays: [overlay],
+      view: new ol.View({
+        center: ol.proj.fromLonLat([108.206230, 16.047079]),
+        zoom: 6
+      })
+    });
+
+    map.on('click', evt => {
+      const feature = map.forEachFeatureAtPixel(evt.pixel, feature => feature);
+      overlay.setPosition(undefined);
+
+      if (feature && feature.get('type') === 'rescueRequest') {
+        const req = feature.getProperties();
+        let actionsHtml = '';
+
+        if (req.status === 'Pending') {
+          actionsHtml = `
+            <div class="popup-actions">
+              <button class="btn-action btn-confirm" onclick="confirmRescue(${req.id})">
+                <i class="fas fa-hand-holding-heart"></i> Nhận cứu hộ
+              </button>
+            </div>
+          `;
+        } else if (req.status === 'In Progress') {
+          actionsHtml = `
+            <div class="popup-actions">
+              <button class="btn-action btn-complete" onclick="completeRescue(${req.id})">
+                <i class="fas fa-check-double"></i> Hoàn thành
+              </button>
+          `;
+          if (rescuerLocation) {
+            const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${rescuerLocation[1]},${rescuerLocation[0]}&destination=${req.latitude},${req.longitude}&travelmode=driving`;
+            actionsHtml += `
+              <a href="${gmapsUrl}" target="_blank" class="btn-action btn-directions">
+                <i class="fas fa-directions"></i> Chỉ đường
+              </a>
+            `;
+          }
+          actionsHtml += `</div>`;
+        }
+
+        popupContent.innerHTML = `
+          <div class="popup-header">
+            <h5 class="popup-title">
+              <i class="fas fa-exclamation-circle"></i> Yêu cầu #${req.id}
+            </h5>
+            <span class="badge-status ${req.status === 'Pending' ? 'badge-pending' : 'badge-progress'}">
+              ${req.status === 'Pending' ? '<i class="fas fa-hourglass-half"></i> Chờ' : '<i class="fas fa-spinner"></i> Cứu hộ'}
+            </span>
+          </div>
+
+          <div class="popup-info">
+            <div class="popup-info-item">
+              <span class="popup-info-label">👤 Người gọi:</span>
+              <span class="popup-info-value">${req.name}</span>
+            </div>
+            <div class="popup-info-item">
+              <span class="popup-info-label">📱 SĐT:</span>
+              <span class="popup-info-value"><a href="tel:${req.phone}">${req.phone}</a></span>
+            </div>
+            <div class="popup-info-item">
+              <span class="popup-info-label">📝 Tình hình:</span>
+              <span class="popup-info-value">${req.description}</span>
+            </div>
+          </div>
+
+          <div class="popup-time">
+            <i class="fas fa-clock"></i> ${req.date_posted}
+          </div>
+
+          ${actionsHtml}
+        `;
+
+        overlay.setPosition(feature.getGeometry().getCoordinates());
+      }
+    });
+
+    async function handleAction(url) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const result = await response.json();
+        alert(result.message);
+        if (result.status === 'success') {
+          overlay.setPosition(undefined);
+          fetchRequests();
+        }
+      } catch (error) {
+        console.error("Action failed:", error);
+        alert("Hành động thất bại.");
+      }
+    }
+
+    window.confirmRescue = id => handleAction(`/rescue/confirm/${id}`);
+    window.completeRescue = id => handleAction(`/rescue/complete/${id}`);
+
+    window.findMyRescueLocation = () => {
+      navigator.geolocation.getCurrentPosition(position => {
+        const lon = position.coords.longitude;
+        const lat = position.coords.latitude;
+        rescuerLocation = [lon, lat];
+        const coords = ol.proj.fromLonLat(rescuerLocation);
+        
+        rescuerSource.clear();
+        rescuerSource.addFeature(new ol.Feature(new ol.geom.Point(coords)));
+        
+        map.getView().animate({
+          center: coords,
+          zoom: 14,
+          duration: 1000
+        });
+        
+        fetchRequests();
+      }, () => alert("Không thể lấy vị trí. Vui lòng cấp quyền và thử lại."));
+    };
+
+    function fetchRequests() {
+      fetch("{{ url_for('get_requests') }}")
+        .then(response => response.json())
+        .then(data => {
+          rescueSource.clear();
+          const features = data.map(req => new ol.Feature({
+            geometry: new ol.geom.Point(ol.proj.fromLonLat([req.longitude, req.latitude])),
+            type: 'rescueRequest',
+            ...req
+          }));
+          rescueSource.addFeatures(features);
+        })
+        .catch(error => console.error('Error fetching requests:', error));
+    }
+
+    fetchRequests();
+    setInterval(fetchRequests, 30000);
+  });
+</script>
+{% endblock %}

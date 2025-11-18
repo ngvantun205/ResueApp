@@ -1,0 +1,585 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f5f7fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .map-container {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    height: 75vh;
+    margin: 20px;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-controls {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    gap: 12px;
+    flex-direction: column;
+  }
+
+  .btn-map-control {
+    padding: 14px 24px;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .btn-location {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+
+  .btn-location:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+  }
+
+  .btn-location:active {
+    transform: translateY(-1px);
+  }
+
+  .btn-rescue {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: #fff;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .btn-rescue:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(255, 107, 107, 0.4);
+  }
+
+  .btn-rescue:active {
+    transform: translateY(-1px);
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+    }
+    50% {
+      box-shadow: 0 10px 40px rgba(255, 107, 107, 0.5);
+    }
+  }
+
+  /* MODAL STYLES */
+  .modal-content {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    padding: 30px;
+  }
+
+  .modal-header .modal-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .modal-header .btn-close {
+    filter: brightness(0) invert(1);
+    opacity: 0.8;
+  }
+
+  .modal-header .btn-close:hover {
+    opacity: 1;
+  }
+
+  .modal-body {
+    padding: 30px;
+    background: #fff;
+  }
+
+  .modal-body .text-muted {
+    color: #666 !important;
+    margin-bottom: 25px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .form-group {
+    margin-bottom: 22px;
+    animation: slideInUp 0.4s ease-out;
+    animation-fill-mode: both;
+  }
+
+  .form-group:nth-child(2) { animation-delay: 0.1s; }
+  .form-group:nth-child(3) { animation-delay: 0.2s; }
+  .form-group:nth-child(4) { animation-delay: 0.3s; }
+  .form-group:nth-child(5) { animation-delay: 0.4s; }
+
+  @keyframes slideInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .form-label {
+    display: block;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+
+  .form-control,
+  .form-select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    font-family: inherit;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    outline: none;
+    border-color: #667eea;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  .form-control::placeholder {
+    color: #aaa;
+  }
+
+  .modal-footer {
+    padding: 20px 30px;
+    background: #f8f9fa;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+  }
+
+  .btn-secondary {
+    background-color: #e0e0e0;
+    color: #333;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .btn-secondary:hover {
+    background-color: #d0d0d0;
+    transform: translateY(-2px);
+  }
+
+  .btn-primary-modal {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    padding: 10px 32px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+  }
+
+  .btn-primary-modal:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.4);
+  }
+
+  /* HISTORY SECTION */
+  .history-section {
+    margin: 50px 20px;
+    padding: 0;
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 30px;
+    padding: 0 0 20px 0;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  .history-header h3 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+  }
+
+  .history-header-icon {
+    font-size: 2rem;
+  }
+
+  .request-card {
+    background: #fff;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+    border-left: 5px solid #667eea;
+    animation: fadeInCard 0.5s ease-out;
+  }
+
+  @keyframes fadeInCard {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .request-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  .request-card.pending {
+    border-left-color: #ffc107;
+  }
+
+  .request-card.in-progress {
+    border-left-color: #0066ff;
+  }
+
+  .request-card.completed {
+    border-left-color: #28a745;
+  }
+
+  .card-header-custom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .card-header-custom strong {
+    font-size: 1.1rem;
+    color: #333;
+  }
+
+  .badge-custom {
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-pending {
+    background-color: #fff3cd;
+    color: #856404;
+  }
+
+  .badge-progress {
+    background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
+    color: #fff;
+  }
+
+  .badge-completed {
+    background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    color: #fff;
+  }
+
+  .card-body-custom {
+    padding: 20px;
+  }
+
+  .card-body-custom p {
+    margin-bottom: 12px;
+    color: #555;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .card-body-custom strong {
+    color: #333;
+    font-weight: 600;
+  }
+
+  .card-footer-custom {
+    padding: 15px 20px;
+    background: #f8f9fa;
+    font-size: 0.85rem;
+    color: #999;
+    border-top: 1px solid #e0e0e0;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+    color: #666;
+  }
+
+  .empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    opacity: 0.5;
+  }
+
+  .empty-state p {
+    font-size: 1.05rem;
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    .map-container {
+      margin: 10px;
+      height: 60vh;
+    }
+
+    .map-controls {
+      top: 10px;
+      right: 10px;
+    }
+
+    .btn-map-control {
+      padding: 12px 18px;
+      font-size: 0.9rem;
+    }
+
+    .history-section {
+      margin: 30px 10px;
+    }
+
+    .history-header h3 {
+      font-size: 1.5rem;
+    }
+
+    .card-header-custom {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+</style>
+
+<div class="map-container">
+  <div id="map"></div>
+  
+  <div class="map-controls">
+    <button class="btn-map-control btn-location" onclick="findMyLocation()">
+      <i class="fas fa-location-crosshairs"></i> Tìm vị trí của tôi
+    </button>
+    <button class="btn-map-control btn-rescue" data-bs-toggle="modal" data-bs-target="#requestModal">
+      <i class="fas fa-bullhorn"></i> Gửi Yêu Cầu Cứu Hộ
+    </button>
+  </div>
+</div>
+
+<!-- RESCUE REQUEST MODAL -->
+<div class="modal fade" id="requestModal" tabindex="-1" aria-labelledby="requestModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="requestModalLabel">
+          <i class="fas fa-edit" style="margin-right: 10px;"></i>Thông tin chi tiết Cứu hộ
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <div class="modal-body">
+        <p class="text-muted">
+          <i class="fas fa-info-circle" style="margin-right: 8px;"></i>
+          Vui lòng điền đầy đủ thông tin bên dưới. Vị trí đã được chọn trên bản đồ.
+        </p>
+        
+        <form id="rescue-form" method="POST" action="{{ url_for('new_request') }}">
+          {{ form.hidden_tag() }}
+          {{ form.latitude(id='latitude') }}
+          {{ form.longitude(id='longitude') }}
+
+          <div class="form-group">
+            {{ form.name.label(class="form-label") }}
+            {{ form.name(class="form-control", value=current_user.username, placeholder="Nhập tên của bạn") }}
+          </div>
+
+          <div class="form-group">
+            {{ form.phone.label(class="form-label") }}
+            {{ form.phone(class="form-control", placeholder="0xxx xxx xxx") }}
+          </div>
+
+          <div class="form-group">
+            {{ form.address.label(class="form-label") }}
+            {{ form.address(class="form-control", placeholder="Số nhà, tên đường, phường/xã...") }}
+          </div>
+
+          <div class="form-group">
+            {{ form.description.label(class="form-label") }}
+            {{ form.description(class="form-control", rows=4, placeholder="Ví dụ: Nhà có người già, trẻ em, nước dâng cao 2 mét...") }}
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn-primary-modal" form="rescue-form">
+          <i class="fas fa-check" style="margin-right: 8px;"></i>Xác nhận gửi
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY SECTION -->
+<div class="history-section">
+  <div class="history-header">
+    <span class="history-header-icon">📋</span>
+    <h3>Lịch sử yêu cầu của bạn</h3>
+  </div>
+
+  {% if requests %}
+    {% for req in requests %}
+      <div class="request-card {% if req.status == 'Pending' %}pending{% elif req.status == 'In Progress' %}in-progress{% else %}completed{% endif %}">
+        <div class="card-header-custom">
+          <strong>
+            <i class="fas fa-hashtag" style="margin-right: 8px;"></i>Yêu cầu #{{ req.id }}
+          </strong>
+          <span class="badge-custom {% if req.status == 'Pending' %}badge-pending{% elif req.status == 'In Progress' %}badge-progress{% else %}badge-completed{% endif %}">
+            {% if req.status == 'Pending' %}
+              <i class="fas fa-hourglass-half"></i> Đang chờ
+            {% elif req.status == 'In Progress' %}
+              <i class="fas fa-spinner"></i> Đang cứu hộ
+            {% else %}
+              <i class="fas fa-check-circle"></i> Đã hoàn thành
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="card-body-custom">
+          <p>
+            <strong>📍 Địa chỉ:</strong><br>
+            {{ req.address }}
+          </p>
+          <p>
+            <strong>💬 Tình hình:</strong><br>
+            {{ req.description }}
+          </p>
+        </div>
+
+        <div class="card-footer-custom">
+          <i class="fas fa-clock"></i> Gửi lúc: {{ req.date_posted.strftime('%d/%m/%Y, %H:%M') }}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon">📭</div>
+      <p>Bạn chưa có yêu cầu nào. Bắt đầu bằng cách nhấn nút "Gửi Yêu Cầu Cứu Hộ" trên bản đồ.</p>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let map, markerFeature;
+  const defaultLon = 108.206230, defaultLat = 16.047079;
+
+  function initMap() {
+    markerFeature = new ol.Feature({ 
+      geometry: new ol.geom.Point(ol.proj.fromLonLat([defaultLon, defaultLat])) 
+    });
+    
+    const markerLayer = new ol.layer.Vector({
+      source: new ol.source.Vector({ features: [markerFeature] }),
+      style: new ol.style.Style({ 
+        image: new ol.style.Icon({ 
+          anchor: [0.5, 1], 
+          src: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png' 
+        }) 
+      })
+    });
+
+    map = new ol.Map({
+      target: 'map',
+      layers: [ 
+        new ol.layer.Tile({ source: new ol.source.OSM() }), 
+        markerLayer 
+      ],
+      view: new ol.View({ 
+        center: ol.proj.fromLonLat([defaultLon, defaultLat]), 
+        zoom: 6 
+      })
+    });
+
+    const translate = new ol.interaction.Translate({ 
+      features: new ol.Collection([markerFeature]) 
+    });
+    map.addInteraction(translate);
+    
+    translate.on('translateend', evt => updateCoordinates(ol.proj.toLonLat(evt.coordinate)));
+    map.on('click', evt => {
+      markerFeature.getGeometry().setCoordinates(evt.coordinate);
+      updateCoordinates(ol.proj.toLonLat(evt.coordinate));
+    });
+
+    updateCoordinates([defaultLon, defaultLat]);
+  }
+
+  function updateCoordinates(lonLat) {
+    document.getElementById('longitude').value = lonLat[0].toFixed(6);
+    document.getElementById('latitude').value = lonLat[1].toFixed(6);
+  }
+
+  function findMyLocation() {
+    navigator.geolocation.getCurrentPosition(position => {
+      const lon = position.coords.longitude, lat = position.coords.latitude;
+      const userCoords = ol.proj.fromLonLat([lon, lat]);
+      map.getView().animate({ center: userCoords, zoom: 15, duration: 1000 });
+      markerFeature.getGeometry().setCoordinates(userCoords);
+      updateCoordinates([lon, lat]);
+    }, () => alert("Không thể lấy vị trí của bạn. Vui lòng cấp quyền và thử lại."));
+  }
+
+  document.addEventListener('DOMContentLoaded', initMap);
+</script>
+{% endblock %}

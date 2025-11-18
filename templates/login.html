@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .login-wrapper {
+    width: 100%;
+    max-width: 1200px;
+    padding: 20px;
+    animation: slideUp 0.6s ease-out;
+  }
+
+  .login-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+  }
+
+  .illustration-side {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .illustration-container {
+    position: relative;
+    width: 300px;
+    height: 400px;
+  }
+
+  .illustration-bg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .illustration {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .icon-large {
+    font-size: 6rem;
+    margin-bottom: 20px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .icon-secondary {
+    font-size: 2.5rem;
+    position: absolute;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .icon-1 { top: 20px; left: 20px; animation-delay: 0s; }
+  .icon-2 { top: 20px; right: 20px; animation-delay: 1s; }
+  .icon-3 { bottom: 20px; left: 30px; animation-delay: 0.5s; }
+  .icon-4 { bottom: 20px; right: 30px; animation-delay: 1.5s; }
+
+  .illustration-text {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .illustration-desc {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    line-height: 1.4;
+  }
+
+  .login-container {
+    animation: slideUp 0.6s ease-out 0.2s both;
+  }
+
+  .login-card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+  }
+
+  .login-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 40px 20px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .login-header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .login-header p {
+    font-size: 0.95rem;
+    opacity: 0.95;
+    font-weight: 300;
+  }
+
+  .login-icon {
+    font-size: 3rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .login-body {
+    padding: 40px;
+  }
+
+  .form-group {
+    margin-bottom: 24px;
+  }
+
+  .form-label {
+    display: block;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    font-family: inherit;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #667eea;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  .form-control.is-invalid {
+    border-color: #dc3545;
+    background-color: #fff5f5;
+  }
+
+  .form-control.is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+  }
+
+  .invalid-feedback {
+    display: block;
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  .form-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .form-check-input {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #667eea;
+    border-radius: 4px;
+  }
+
+  .form-check-label {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #666;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 8px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+  }
+
+  .submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+  }
+
+  .submit-btn:active {
+    transform: translateY(0);
+  }
+
+  .login-footer {
+    padding: 20px 40px;
+    background-color: #f8f9fa;
+    text-align: center;
+    border-top: 1px solid #e0e0e0;
+  }
+
+  .login-footer small {
+    color: #666;
+    font-size: 0.95rem;
+  }
+
+  .login-footer a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.3s ease;
+  }
+
+  .login-footer a:hover {
+    color: #764ba2;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 1024px) {
+    .login-content {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+
+    .illustration-side {
+      order: -1;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .login-wrapper {
+      padding: 10px;
+    }
+
+    .illustration-container {
+      width: 250px;
+      height: 320px;
+    }
+
+    .icon-large {
+      font-size: 4rem;
+    }
+
+    .icon-secondary {
+      font-size: 2rem;
+    }
+
+    .login-header {
+      padding: 30px 20px;
+    }
+
+    .login-header h1 {
+      font-size: 1.5rem;
+    }
+
+    .login-body {
+      padding: 30px 20px;
+    }
+
+    .login-footer {
+      padding: 15px 20px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .illustration-container {
+      width: 200px;
+      height: 250px;
+    }
+
+    .icon-large {
+      font-size: 3rem;
+    }
+
+    .icon-secondary {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+
+<div class="login-wrapper">
+  <div class="login-content">
+    <!-- ILLUSTRATION SIDE -->
+    <div class="illustration-side">
+      <div class="illustration-container">
+        <div class="illustration-bg"></div>
+        <div class="illustration">
+          <div class="icon-secondary icon-1">🚨</div>
+          <div class="icon-secondary icon-2">🆘</div>
+          <div class="icon-secondary icon-3">🚁</div>
+          <div class="icon-secondary icon-4">⛑️</div>
+          
+          <div class="icon-large">🔐</div>
+          <div class="illustration-text">Đăng nhập an toàn</div>
+          <div class="illustration-desc">Bảo vệ tài khoản của bạn với mật khẩu mạnh</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGIN FORM SIDE -->
+    <div class="login-container">
+      <div class="login-card">
+        <div class="login-header">
+          <span class="login-icon">🔐</span>
+          <h1>{{ title }}</h1>
+          <p>Đăng nhập để tiếp tục</p>
+        </div>
+
+        <div class="login-body">
+          <form method="POST" action="" novalidate>
+            {{ form.hidden_tag() }}
+
+            <!-- EMAIL FIELD -->
+            <div class="form-group">
+              {{ form.email.label(class="form-label") }}
+              {% if form.email.errors %}
+                {{ form.email(class="form-control is-invalid", type="email") }}
+                <div class="invalid-feedback">
+                  {% for error in form.email.errors %}
+                    <span>{{ error }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                {{ form.email(class="form-control", type="email", placeholder="Nhập email của bạn") }}
+              {% endif %}
+            </div>
+
+            <!-- PASSWORD FIELD -->
+            <div class="form-group">
+              {{ form.password.label(class="form-label") }}
+              {% if form.password.errors %}
+                {{ form.password(class="form-control is-invalid", placeholder="Nhập mật khẩu") }}
+                <div class="invalid-feedback">
+                  {% for error in form.password.errors %}
+                    <span>{{ error }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                {{ form.password(class="form-control", placeholder="Nhập mật khẩu") }}
+              {% endif %}
+            </div>
+
+            <!-- REMEMBER ME -->
+            <div class="form-group">
+              <div class="form-check">
+                {{ form.remember(class="form-check-input") }}
+                {{ form.remember.label(class="form-check-label") }}
+              </div>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            {{ form.submit(class="submit-btn") }}
+          </form>
+        </div>
+
+        <div class="login-footer">
+          <small>
+            Chưa có tài khoản? <a href="{{ url_for('register') }}">Đăng ký ngay</a>
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

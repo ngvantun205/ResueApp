@@ -1,0 +1,504 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .dashboard-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 40px 0;
+    margin-bottom: 40px;
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+  }
+
+  .dashboard-header h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .dashboard-header-icon {
+    font-size: 2.5rem;
+  }
+
+  .dashboard-header p {
+    font-size: 1.05rem;
+    opacity: 0.95;
+    margin: 0;
+  }
+
+  .container-dashboard {
+    padding: 0 20px;
+  }
+
+  /* STATS CARDS */
+  .stats-section {
+    margin-bottom: 50px;
+  }
+
+  .section-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 15px;
+    border-bottom: 3px solid #e0e0e0;
+  }
+
+  .section-title-icon {
+    font-size: 1.8rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: #fff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border-left: 5px solid #667eea;
+    position: relative;
+    overflow: hidden;
+    animation: slideUp 0.5s ease-out;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .stat-card:nth-child(1) { animation-delay: 0.1s; border-left-color: #667eea; }
+  .stat-card:nth-child(2) { animation-delay: 0.2s; border-left-color: #ffc107; }
+  .stat-card:nth-child(3) { animation-delay: 0.3s; border-left-color: #0066ff; }
+  .stat-card:nth-child(4) { animation-delay: 0.4s; border-left-color: #28a745; }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100px;
+    height: 100px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  .stat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 15px;
+  }
+
+  .stat-label {
+    font-size: 0.95rem;
+    color: #666;
+    font-weight: 500;
+  }
+
+  .stat-icon {
+    font-size: 2rem;
+    opacity: 0.7;
+  }
+
+  .stat-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #333;
+    margin-bottom: 10px;
+  }
+
+  .stat-footer {
+    font-size: 0.85rem;
+    color: #999;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* USERS TABLE */
+  .table-section {
+    background: #fff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+  }
+
+  .table {
+    margin: 0;
+    border-collapse: collapse;
+  }
+
+  .table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+
+  .table thead th {
+    padding: 16px;
+    font-weight: 600;
+    text-align: left;
+    font-size: 0.95rem;
+    border: none;
+  }
+
+  .table tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+    transition: all 0.3s ease;
+  }
+
+  .table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: scale(1.01);
+  }
+
+  .table tbody td {
+    padding: 16px;
+    font-size: 0.95rem;
+    color: #555;
+  }
+
+  .table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .user-id {
+    font-weight: 600;
+    color: #667eea;
+  }
+
+  .user-name {
+    font-weight: 500;
+    color: #333;
+  }
+
+  .user-email {
+    color: #666;
+    font-size: 0.9rem;
+  }
+
+  .badge-role {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .badge-role.admin {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+
+  .badge-role.rescuer {
+    background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
+    color: #fff;
+  }
+
+  .badge-role.user {
+    background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    color: #fff;
+  }
+
+  .table-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .btn-delete {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-delete:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+  }
+
+  .btn-delete:active {
+    transform: translateY(0);
+  }
+
+  .no-delete {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background-color: #e0e0e0;
+    color: #999;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .empty-table {
+    text-align: center;
+    padding: 40px;
+    color: #999;
+  }
+
+  .empty-table-icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 1024px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .dashboard-header {
+      padding: 30px 0;
+      margin-bottom: 30px;
+    }
+
+    .dashboard-header h1 {
+      font-size: 1.8rem;
+    }
+
+    .container-dashboard {
+      padding: 0 15px;
+    }
+
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+    }
+
+    .table-section {
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .table thead th,
+    .table tbody td {
+      padding: 12px;
+      font-size: 0.9rem;
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .dashboard-header h1 {
+      font-size: 1.5rem;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+    }
+
+    .table {
+      font-size: 0.85rem;
+    }
+
+    .table thead th,
+    .table tbody td {
+      padding: 10px 8px;
+    }
+
+    .btn-delete {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+  }
+</style>
+
+<div class="dashboard-header">
+  <div class="container-dashboard">
+    <h1>
+      <span class="dashboard-header-icon">⚙️</span>
+      Bảng điều khiển Admin
+    </h1>
+    <p>Quản lý toàn bộ hệ thống cứu hộ lũ lụt</p>
+  </div>
+</div>
+
+<div class="container-dashboard">
+  <!-- STATISTICS SECTION -->
+  <div class="stats-section">
+    <h2 class="section-title">
+      <span class="section-title-icon">📊</span>
+      Thống kê cứu hộ
+    </h2>
+
+    <div class="stats-grid">
+      <!-- Total Requests -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Tổng số yêu cầu</span>
+          <span class="stat-icon">📋</span>
+        </div>
+        <div class="stat-value">{{ stats.total }}</div>
+        <div class="stat-footer">
+          <i class="fas fa-info-circle"></i>
+          <span>Toàn bộ yêu cầu</span>
+        </div>
+      </div>
+
+      <!-- Pending Requests -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Đang chờ</span>
+          <span class="stat-icon">⏳</span>
+        </div>
+        <div class="stat-value">{{ stats.pending }}</div>
+        <div class="stat-footer">
+          <i class="fas fa-hourglass-half"></i>
+          <span>Cần được tiếp nhận</span>
+        </div>
+      </div>
+
+      <!-- In Progress Requests -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Đang thực hiện</span>
+          <span class="stat-icon">🚨</span>
+        </div>
+        <div class="stat-value">{{ stats.in_progress }}</div>
+        <div class="stat-footer">
+          <i class="fas fa-spinner"></i>
+          <span>Đang cứu hộ</span>
+        </div>
+      </div>
+
+      <!-- Completed Requests -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Đã hoàn thành</span>
+          <span class="stat-icon">✅</span>
+        </div>
+        <div class="stat-value">{{ stats.completed }}</div>
+        <div class="stat-footer">
+          <i class="fas fa-check-circle"></i>
+          <span>Hoàn thành</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS MANAGEMENT SECTION -->
+  <div class="stats-section">
+    <h2 class="section-title">
+      <span class="section-title-icon">👥</span>
+      Quản lý người dùng
+    </h2>
+
+    <div class="table-section">
+      {% if users %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tên người dùng</th>
+                <th>Email</th>
+                <th>Vai trò</th>
+                <th style="text-align: center;">Hành động</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for user in users %}
+              <tr>
+                <td>
+                  <span class="user-id">#{{ user.id }}</span>
+                </td>
+                <td>
+                  <span class="user-name">{{ user.username }}</span>
+                </td>
+                <td>
+                  <span class="user-email">{{ user.email }}</span>
+                </td>
+                <td>
+                  {% if user.role == 'admin' %}
+                    <span class="badge-role admin">👨‍💼 Admin</span>
+                  {% elif user.role == 'rescuer' %}
+                    <span class="badge-role rescuer">🚨 Cứu hộ viên</span>
+                  {% else %}
+                    <span class="badge-role user">👤 Người dùng</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: center;">
+                  {% if user.id != current_user.id %}
+                    <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" style="display: inline-block;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa người dùng &quot;{{ user.username }}&quot;? Hành động này không thể hoàn tác.');">
+                      <button type="submit" class="btn-delete">
+                        <i class="fas fa-trash-alt"></i> Xóa
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="no-delete">
+                      <i class="fas fa-lock"></i> (Bạn)
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-table">
+          <div class="empty-table-icon">👥</div>
+          <p>Không có người dùng nào trong hệ thống</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
